@@ -358,7 +358,7 @@ const schema = [
         return (
         val && (
           <MarkdownBlock md={mdBlock} />
-        ),
+        )
       )}
     },
     trusted_by: {
