@@ -360,12 +360,9 @@ const schema = [
       label: 'Legal authority',
       format: (val) => {
         let legalAuthorityTitles = val.legalAuthority.join(', <br />');
-        const mdBlock = `${legalAuthorityTitles}<p> ${val.legalAuthorityDescription}</p>`
-        return (
-        val && (
-          <MarkdownBlock md={mdBlock} />
-        )
-      )}
+        const mdBlock = `${legalAuthorityTitles}<p> ${val.legalAuthorityDescription}</p>`;
+        return val && <MarkdownBlock md={mdBlock} />;
+      },
     },
     trusted_by: {
       hide_when_empty: true,

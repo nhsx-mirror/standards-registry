@@ -27,26 +27,26 @@ describe('Standards Listing Index', () => {
     cy.visit('/published-standards');
     let results;
 
-    cy.get('span[role="status"]').then($span => {
-      const text = $span.text()
-      results = parseInt(text.match(/\d+/)[0])
+    cy.get('span[role="status"]').then(($span) => {
+      const text = $span.text();
+      results = parseInt(text.match(/\d+/)[0]);
     });
     cy.get('[title="Requirement"]').click();
     cy.get('[type="checkbox"]').check('nationally mandated');
-    cy.get('.FilterSummary_filterSection__cz_Lu').contains('X National requirement');
-    cy.get('span[role="status"]').then($span => {
-      const text = $span.text()
+    cy.get('.FilterSummary_filterSection__cz_Lu').contains(
+      'X National requirement'
+    );
+    cy.get('span[role="status"]').then(($span) => {
+      const text = $span.text();
       const filteredResults = parseInt(text.match(/\d+/)[0]);
       expect(filteredResults).to.be.lessThan(results);
-
     });
-    cy.get('#mandated').uncheck('nationally mandated')
+    cy.get('#mandated').uncheck('nationally mandated');
     cy.get('.FilterSummary_widget__RYAmB').should('not.exist');
-    cy.get('span[role="status"]').then($span => {
-      const text = $span.text()
+    cy.get('span[role="status"]').then(($span) => {
+      const text = $span.text();
       const filteredResults = parseInt(text.match(/\d+/)[0]);
       expect(filteredResults).to.be.equal(results);
-
     });
     it('passes html validation', () => {
       cy.visit(`/published-standards`);
@@ -185,5 +185,4 @@ describe('Standards Listing Index', () => {
       });
     });
   });
-
 });
