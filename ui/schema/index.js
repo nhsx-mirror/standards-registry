@@ -2,16 +2,15 @@ import upperFirst from 'lodash/upperFirst';
 import {
   Details,
   Tag,
-  Link,
   MarkdownBlock,
   Paragraph,
   Dl,
   Dd,
   Dt,
-} from '../components';
+} from '../../components';
 import format from 'date-fns/format';
-
-// `!!val?.length` => check whether empty array or unset val
+import ActionLink from '../../components/ActionLink';
+import Logo from '../../components/Logo';
 
 function truncate(str, chars = 50) {
   if (str.length > chars) {
@@ -20,11 +19,11 @@ function truncate(str, chars = 50) {
   return str;
 }
 
-function formatDate(date) {
+function formatDate(date = null) {
   if (!date) {
-    return 'Date not set';
+    return null;
   }
-  return format(new Date(date), 'MMM yyyy');
+  return format(new Date(date), 'dd/MM/yyyy');
 }
 
 function TruncateLink({ link, email }) {
@@ -34,7 +33,7 @@ function TruncateLink({ link, email }) {
   return <a href={email ? `mailto:${link}` : link}>{truncate(link, 50)}</a>;
 }
 
-const sentenceCase = (str) => upperFirst(str.replaceAll('-', ' '));
+const sentenceCase = (str) => (str ? upperFirst(str.replaceAll('-', ' ')) : '');
 
 const DocumentationLink = ({ link = false, title }) =>
   !link ? (
@@ -63,37 +62,79 @@ const CategoryDetails = function () {
     >
       <div className="nhsuk-details__text">
         <Paragraph>
-          <strong>Record standards</strong> define what information to collect
-          and how to format it, for example when registering a new patient.
+          <strong>Collections.</strong> A Collection is a systematic gathering
+          of a specified selection of data or information for a particular
+          stated purpose from existing records held within health and care
+          systems and electronic devices.
         </Paragraph>
         <Paragraph>
-          <strong>Data definitions and terminologies</strong> define the format
-          of individual data items so they can be consistently represented, for
-          example dates or medication names. Reference sets and controlled lists
-          are also included.
+          <strong>Extractions.</strong> An extraction is a type of collection
+          that is pulled from an operational system by the data controller and
+          transmitted to the receiver without additional processing or
+          transcription by the sender.
         </Paragraph>
         <Paragraph>
-          <strong>Technical standards and specifications</strong> specify how to
-          make information available technically including how the data is
-          structured and transported.
+          <strong>Information standards.</strong> Information standards are
+          agreed ways of doing something, written down as a set of precise
+          criteria so they can be used as rules, guidelines, or definitions.
         </Paragraph>
         <Paragraph>
-          <strong>Information codes of practice</strong> are legal or best
-          practice guidelines on how information should be handled.
+          <strong>Technical Standards and specifications.</strong> Technical
+          standards and specifications specify how to make information available
+          technically including how the data is structured and transported.
         </Paragraph>
       </div>
     </Details>
   );
 };
 
+const Owner = ({ owner, image_url }) => {
+  return (
+    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+      {owner}
+      {image_url && <Logo owner={owner} image_url={image_url} />}
+    </div>
+  );
+};
+
 const schema = [
+  {
+    section_title: '',
+    alternate_title: {
+      hide_when_empty: true,
+      label: 'Also known as',
+      accessor: 'alternate_name',
+    },
+  },
   {
     section_title: 'About this standard',
     owner: {
+      hide_when_empty: true,
       label: 'Owner',
-      accessor: 'organization.title',
+      accessor: 'owner',
+      format: (_, data) => {
+        const { owner, logo } = data;
+        return <>{<Owner owner={owner} image_url={logo} />}</>;
+      },
+    },
+    reference_code: {
+      hide_when_empty: true,
+      label: 'Reference code',
+      accessor: 'reference_code',
+      format: (val) => !!val.length && val,
+    },
+    release_date: {
+      hide_when_empty: true,
+      label: 'Publication date',
+      format: (val) => formatDate(val),
+    },
+    publication_version: {
+      hide_when_empty: true,
+      label: 'Publication version',
+      format: (val) => !!val.length && val,
     },
     status: {
+      hide_when_empty: true,
       label: 'Status',
       format: (val) => (
         <>
@@ -105,21 +146,18 @@ const schema = [
             >
               <div className="nhsuk-details__text">
                 <Paragraph>
-                  <strong>Active standards</strong> are stable, maintained and
-                  have been assured or endorsed for use by qualified bodies.
+                  <strong>Active.</strong> Active standards are stable,
+                  maintained and have been approved, assured or endorsed for use
+                  by qualified bodies.
                 </Paragraph>
                 <Paragraph>
-                  Standards <strong>in development</strong> are APIs or API
-                  standards in alpha or beta, meaning they are available for use
-                  but are still in progress and may change.
+                  <strong>Deprecated</strong> Deprecated standards are available
+                  for use and are maintained, but are being phased out, so new
+                  functionality will not be added.
                 </Paragraph>
                 <Paragraph>
-                  <strong>Deprecated standards</strong> are older versions of a
-                  standard which are being phased out.
-                </Paragraph>
-                <Paragraph>
-                  <strong>Retired standards</strong> are not being maintained
-                  and should not be used.
+                  <strong>Retired standards</strong> Retired standards are not
+                  being maintained or supported and should not be used.
                 </Paragraph>
               </div>
             </Details>
@@ -128,23 +166,24 @@ const schema = [
       ),
     },
     standard_category: {
+      hide_when_empty: true,
       label: 'Standard type',
       more: <CategoryDetails />,
     },
+    collection_level: {
+      hide_when_empty: true,
+      label: 'Collection level',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    frequency: {
+      hide_when_empty: true,
+      label: 'Frequency',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
     contact_details: {
-      label: 'Contact details',
-      format: (val, data) => {
-        return (
-          (data.contact_details && (
-            <Link
-              href={`mailto:${data.contact_details}`}
-              text={data.contact_details}
-              newWindow={true}
-            />
-          )) ||
-          'Contact information not yet provided'
-        );
-      },
+      hide_when_empty: true,
+      label: 'Contact point',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
     },
   },
   {
@@ -154,57 +193,179 @@ const schema = [
       format: (val, data) => (
         <>
           {val && <MarkdownBlock md={val} />}
-          {data.documentation_link && (
-            <DocumentationLink
+          {data.documentation_link && data.documentation_link.length > 0 ? (
+            <ActionLink
+              id="documentation-link"
               link={data.documentation_link}
-              title={data.title}
+              title={data.title || ''}
             />
+          ) : (
+            <span>Not Available</span>
           )}
         </>
       ),
     },
+    applies_to: {
+      hide_when_empty: true,
+      label: 'Applies to',
+      format: (val) => val,
+    },
+    impacts_on: {
+      hide_when_empty: true,
+      label: 'Impacts on',
+      format: (val) => val,
+    },
+    burden_year_1: {
+      hide_when_empty: true,
+      label: 'Burden cost in year 1 (£)',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    burden_annual_rolling: {
+      hide_when_empty: true,
+      label: 'Yearly rolling burden cost (£)',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    associated_medias: {
+      hide_when_empty: true,
+      label: 'Associated medias',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+
+    is_part_of: {
+      hide_when_empty: true,
+      label: 'Is part of',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    comply_by_date: {
+      hide_when_empty: true,
+      label: 'Conformance date',
+      format: (val) => formatDate(val),
+    },
+    implementation_from_date: {
+      hide_when_empty: true,
+      label: 'Effective from',
+      format: (val) => formatDate(val),
+    },
   },
+
   {
     section_title: 'Topics and care settings',
     topic: {
+      hide_when_empty: true,
       label: 'Topic',
-      format: (val) => val || 'As yet unspecified',
+      format: (val) => val,
     },
     care_setting: {
+      hide_when_empty: true,
       label: 'Care setting',
-      format: (val) => val || 'As yet unspecified',
+      format: (val) => val,
     },
   },
   {
     section_title: 'Dependencies and related standards',
     dependencies: {
+      hide_when_empty: true,
       label: 'Dependencies',
-      format: (val) =>
-        (!!val?.length && <MarkdownBlock md={val} />) ||
-        'Information unavailable',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
     },
     related_standards: {
+      hide_when_empty: true,
       label: 'Related standards',
-      format: (val) =>
-        (!!val?.length && <MarkdownBlock md={val} />) ||
-        'Information unavailable',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
     },
   },
   {
-    section_title: 'Assurance and endorsements',
-    reference_code: {
-      label: 'Reference code for standards issued as requirements in England',
-      format: (val) => val || 'None - not legally mandated',
+    section_title: 'Review Information',
+    scope: {
+      hide_when_empty: true,
+      label: 'Scope',
+      format: (val) => val,
+    },
+    sponsor: {
+      hide_when_empty: true,
+      label: 'Sponsor',
+      format: (val) => val,
+    },
+    senior_responsible_officer: {
+      hide_when_empty: true,
+      label: 'Senior Responsible Officer',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    business_lead: {
+      hide_when_empty: true,
+      label: 'Business Lead',
+      format: (val) => val,
+    },
+    contributor: {
+      hide_when_empty: true,
+      label: 'Contributor',
+      format: (val) => val,
     },
     assurance: {
-      label: 'Quality assurance',
-      format: (val) =>
-        (!!val?.length && <MarkdownBlock md={val} />) || 'Not applicable',
+      hide_when_empty: true,
+      label: 'Assurance',
+      format: (val) => val,
     },
-    endorsements: {
-      label: 'Endorsements',
-      format: (val) =>
-        (!!val?.length && <MarkdownBlock md={val} />) || 'Not applicable',
+    approval_date: {
+      hide_when_empty: true,
+      label: 'Approval date',
+      format: (val) => formatDate(val),
+    },
+    post_implementation_review_date: {
+      hide_when_empty: true,
+      label: 'Post Implementation review Date',
+      format: (val) => formatDate(val),
+    },
+    registration_status: {
+      hide_when_empty: true,
+      label: 'Registration status',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    registration_authority: {
+      hide_when_empty: true,
+      label: 'Registration authority',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    assurance_expiry_date: {
+      hide_when_empty: true,
+      label: 'Assurance expiry date',
+      format: (val) => formatDate(val),
+    },
+  },
+  {
+    section_title: 'Legal basis and endorsements',
+
+    assurance: {
+      hide_when_empty: true,
+      label: 'Quality assurance',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    legal_authority: {
+      hide_when_empty: true,
+      label: 'Legal authority',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    legal_authority_description: {
+      hide_when_empty: true,
+      label: 'Legal authority description',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
+    },
+    legalAuthorities: {
+      hide_when_empty: true,
+      label: 'Legal authority',
+      format: (val) => {
+        let legalAuthorityTitles = val.legalAuthority.join(', <br />');
+        const mdBlock = `${legalAuthorityTitles}<p> ${val.legalAuthorityDescription}</p>`
+        return (
+        val && (
+          <MarkdownBlock md={mdBlock} />
+        ),
+      )}
+    },
+    trusted_by: {
+      hide_when_empty: true,
+      label: 'Collaborating Organisations',
+      format: (val) => !!val?.length && <MarkdownBlock md={val} />,
     },
   },
 ];
@@ -221,7 +382,9 @@ export const upcomingStandard = [
       return (
         <>
           <p>
-            <strong>{row.title}</strong>
+            <strong>
+              <a href={`/future-standards/${row.name}`}>{row.title}</a>
+            </strong>
             <br />
             {row.description}
           </p>
@@ -245,13 +408,13 @@ export const upcomingStandard = [
     title: 'Estimated dates',
     formatter: (_, row) => (
       <Dl>
-        <Dt>Publication due:</Dt>
-        <Dd>{formatDate(row.publication_due_date)}</Dd>
+        <Dt>Approval due:</Dt>
+        <Dd>{formatDate(row.approval_date)}</Dd>
 
         <Dt>Implement from:</Dt>
         <Dd>{formatDate(row.implementation_from_date)}</Dd>
 
-        <Dt>Comply by:</Dt>
+        <Dt>Conformance date:</Dt>
         <Dd>{formatDate(row.comply_by_date)}</Dd>
       </Dl>
     ),
